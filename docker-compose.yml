@@ -14,9 +14,6 @@ services:
     ports:
       - ${CONTAINER_PORT}:1352
 
-    volumes:
-      - ./${NGINX_CONF}:/etc/nginx/nginx.conf
-
     networks:
       server_net:
 

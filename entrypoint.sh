@@ -200,22 +200,39 @@ show_cert()
     return 0
   fi
 
-  if [ ! -e "$1" ]; then
+  if [ ! -f "$1" ]; then
     return 0
   fi
 
-  local SAN=$(openssl x509 -in "$1" -noout -ext subjectAltName | grep -E 'DNS:|IP Address:' | xargs )
-  local SUBJECT=$(openssl x509 -in "$1" -noout -subject | cut -d '=' -f 2- )
-  local ISSUER=$(openssl x509 -in "$1" -noout -issuer | cut -d '=' -f 2- )
-  local EXPIRATION=$(openssl x509 -in "$1" -noout -enddate | cut -d '=' -f 2- )
-  local FINGERPRINT=$(openssl x509 -in "$1" -noout -fingerprint | cut -d '=' -f 2- )
-  local SERIAL=$(openssl x509 -in "$1" -noout -serial | cut -d '=' -f 2- )
+  local CERT_INFO
+  local SAN SUBJECT ISSUER EXPIRATION FINGERPRINT SERIAL
+  local KEY_ALG KEY_SIZE CURVE SIG_ALG
+
+  CERT_INFO=$(openssl x509 -in "$1" -noout -text -subject -issuer -enddate -fingerprint -sha256 -serial) || return 1
+
+  SAN=$(printf '%s\n' "$CERT_INFO" | awk '/X509v3 Subject Alternative Name:/ {getline; sub(/^[[:space:]]+/, ""); print; exit}')
+  SUBJECT=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^subject=//p')
+  ISSUER=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^issuer=//p')
+  EXPIRATION=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^notAfter=//p')
+  FINGERPRINT=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^.*Fingerprint=//p')
+  SERIAL=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^serial=//p')
+
+  KEY_ALG=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/Public Key Algorithm:/ {print $2; exit}')
+  KEY_SIZE=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/Public-Key:/ {print $2; exit}')
+  CURVE=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/ASN1 OID:/ {print $2; exit}')
+  SIG_ALG=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/Signature Algorithm:/ {print $2; exit}')
 
   echo "SAN         : $SAN"
   echo "Subject     : $SUBJECT"
   echo "Issuer      : $ISSUER"
   echo "Expiration  : $EXPIRATION"
-  echo "Fingerprint : $FINGERPRINT"
+  echo "Public Key  : $KEY_ALG"
+
+  [ -n "$KEY_SIZE" ] && echo "Key Size    : $KEY_SIZE"
+  [ -n "$CURVE" ] && echo "Curve       : $CURVE"
+
+  echo "Signature   : $SIG_ALG"
+  echo "SHA256 FP   : $FINGERPRINT"
   echo "Serial      : $SERIAL"
   echo "File        : $1"
   echo
@@ -1065,6 +1082,14 @@ cert_renew_check()
   lego_request run
 }
 
+config_check()
+{
+  if [ -e /etc/nginx/nginx.conf ]; then
+    echo
+    echo "!!! WARNING: This container image uses $NGINX_CFG_TEMPLATE_DIR/nginx.conf instead of /etc/nginx/nginx.conf !!!"
+    echo
+  fi
+}
 
 # --- Main ---
 
@@ -1099,6 +1124,8 @@ WORKDIR="/var/$RUNTIME"
 TMPDIR="/tmp/$RUNTIME"
 
 # Use mounted config if present, otherwise select template via PROXY_MODE
+
+config_check
 
 if [ -f "$NGINX_CFG_TEMPLATE_DIR/nginx.conf" ]; then
   log_debug "Configuration: $NGINX_CFG_TEMPLATE_DIR/nginx.conf"
@@ -1178,8 +1205,15 @@ echo
 
 dump_file "$NGINX_CFG"
 
-header "Certificate"
-show_cert "$NGINX_CERT_DIR/tls.crt"
+for cert in "$NGINX_CERT_DIR"/*.crt; do
+    [ -f "$cert" ] || continue
+
+    header "Certificate: $(basename "$cert")"
+    show_cert "$cert"
+done
+
+# Ensure we print warnings last
+config_check
 
 RUNNING=1
 trap 'RUNNING=0' TERM INT
@@ -1196,4 +1230,5 @@ do
 done
 
 echo "Entrypoint terminated"
+
 
