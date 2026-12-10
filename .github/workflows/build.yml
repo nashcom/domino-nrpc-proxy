@@ -42,7 +42,6 @@ jobs:
         run: |
           . ./current_version.txt
           echo "NGINX_VER=$NGINX_VER" >> $GITHUB_ENV
-          echo "ANGIE_VER=$ANGIE_VER" >> $GITHUB_ENV
           echo "NRPC_PROXY_VER=$NRPC_PROXY_VER" >> $GITHUB_ENV
           echo "BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
           echo "BUILDTIME=$(date -u +"%d.%m.%Y %H:%M:%S")" >> $GITHUB_ENV
@@ -66,11 +65,10 @@ jobs:
             org.opencontainers.image.title=Domino NRPC Proxy
             org.opencontainers.image.description=HCL Domino NRPC reverse proxy with custom nginx stream module for the Notes NRPC protocol
             org.opencontainers.image.vendor=NashCom
-            org.opencontainers.image.authors=Daniel Nashed <nsh@nashcom.de>
+            org.opencontainers.image.authors=Daniel Nashed <containrs@nashcom.de>
             org.opencontainers.image.licenses=Apache-2.0
             org.opencontainers.image.url=https://github.com/nashcom/domino-nrpc-proxy
             nginx-version=${{ env.NGINX_VER }}
-            angie-version=${{ env.ANGIE_VER }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
