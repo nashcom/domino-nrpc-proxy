@@ -33,6 +33,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write      # Identity token for keyless signing (Sigstore)
+      attestations: write  # Required to store the signed attestations
 
     steps:
       - name: Checkout repository
@@ -113,4 +115,13 @@ jobs:
                 { echo "::error::$name missing in the $arch SBOM"; exit 1; }
             done
           done
+
+      # Signed build provenance for the image, only after the check passed
+      - name: Sign image
+        uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/nashcom/domino-nrpc-proxy
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
 

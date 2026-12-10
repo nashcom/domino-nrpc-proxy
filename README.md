@@ -133,6 +133,21 @@ The separate builder is needed because Docker's default `docker` driver cannot c
 containerd image store is turned on. It fails with `Attestation is not supported for the docker driver`. The first
 command is needed only once, and `docker buildx rm sbom` removes the builder again.
 
+### Verifying the image signature
+
+The build workflow signs each published image (GitHub artifact attestations, keyless via Sigstore). With Docker
+only, no GitHub account needed:
+
+```bash
+docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.6 verify-attestation --type slsaprovenance1 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github.com/nashcom/domino-nrpc-proxy/' ghcr.io/nashcom/domino-nrpc-proxy:latest > /dev/null && echo VERIFIED
+```
+
+Or with the [GitHub CLI](https://cli.github.com/), signed in to GitHub:
+
+```bash
+gh attestation verify oci://ghcr.io/nashcom/domino-nrpc-proxy:latest --repo nashcom/domino-nrpc-proxy
+```
+
 
 ## Build the Image
 
