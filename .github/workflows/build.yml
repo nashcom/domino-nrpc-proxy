@@ -24,7 +24,7 @@ on:
           - alpine
 
 env:
-  DEFAULT_BASE_IMAGE: cgr.dev/chainguard/wolfi-base
+  DEFAULT_BASE_IMAGE: alpine
 
 jobs:
   build:
@@ -84,6 +84,8 @@ jobs:
           file: dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
+          sbom: true
+          provenance: mode=max
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
