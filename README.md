@@ -121,6 +121,18 @@ docker buildx imagetools inspect ghcr.io/nashcom/domino-nrpc-proxy:latest --form
 Scanners cannot detect the compiled modules, so the build declares the NRPC and GeoIP2 modules in
 `/usr/share/sbom/domino-nrpc-proxy.cdx.json`. The GeoIP2 module commit is set in `current_version.txt`.
 
+To check the SBOM of a local build, without pushing anything, run these in the project folder. The result is
+`sbom-test/sbom.spdx.json`, next to the files of the image. Delete the folder afterwards.
+
+```bash
+docker buildx create --name sbom --driver docker-container
+docker buildx build --builder sbom --sbom=true -f dockerfile --output type=local,dest=./sbom-test .
+```
+
+The separate builder is needed because Docker's default `docker` driver cannot create attestations, unless the
+containerd image store is turned on. It fails with `Attestation is not supported for the docker driver`. The first
+command is needed only once, and `docker buildx rm sbom` removes the builder again.
+
 
 ## Build the Image
 

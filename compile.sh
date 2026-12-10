@@ -192,10 +192,12 @@ fetch_geoip2()
   [ "$GEOIP_INSTALL" = "no" ] && return 0
 
   header "Fetching ngx_http_geoip2_module"
-  git init -q /ngx_http_geoip2_module
-  git -C /ngx_http_geoip2_module fetch -q --depth 1 https://github.com/leev/ngx_http_geoip2_module.git "${GEOIP2_MODULE_VER:-HEAD}"
-  git -C /ngx_http_geoip2_module checkout -q FETCH_HEAD
+  # Full clone (the repository is small), so that git describe finds the tags
+  git clone -q https://github.com/leev/ngx_http_geoip2_module.git /ngx_http_geoip2_module
+  git -C /ngx_http_geoip2_module checkout -q "${GEOIP2_MODULE_VER:-HEAD}"
   GEOIP2_MODULE_COMMIT=$(git -C /ngx_http_geoip2_module rev-parse HEAD)
+  # "3.4" on a tag, "3.4-4-g445df24" for four commits after it
+  GEOIP2_MODULE_DESC=$(git -C /ngx_http_geoip2_module describe --tags --always)
 }
 
 
@@ -210,7 +212,7 @@ write_module_sbom()
     {
       \"type\": \"library\",
       \"name\": \"ngx_http_geoip2_module\",
-      \"version\": \"$GEOIP2_MODULE_COMMIT\",
+      \"version\": \"$GEOIP2_MODULE_DESC\",
       \"purl\": \"pkg:github/leev/ngx_http_geoip2_module@$GEOIP2_MODULE_COMMIT\",
       \"licenses\": [ { \"license\": { \"id\": \"BSD-2-Clause\" } } ]
     }"
