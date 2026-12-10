@@ -9,6 +9,9 @@ export TARGET=${TARGET:-nginx}
 
 . /current_version.txt
 
+# SBOM declaration of the modules, copied into the image by the dockerfile
+mkdir -p /sbom
+
 if [ "$TARGET" = "nginx" ]; then
   export TARGET_VERSION=${TARGET_VERSION:-$NGINX_VER}
 else
@@ -183,13 +186,52 @@ echo "#define NRPC_MODULE_VERSION \"$NRPC_PROXY_VER\"" > /nrpc_version.h
 # --------------------------------------------------------------------------
 
 # GeoIP2 HTTP + stream modules (https://github.com/leev/ngx_http_geoip2_module)
-# Set GEOIP2_MODULE_VER to a tag to pin a version. Default is the current default branch.
+# GEOIP2_MODULE_VER (current_version.txt) is the commit or tag to build.
 fetch_geoip2()
 {
   [ "$GEOIP_INSTALL" = "no" ] && return 0
 
   header "Fetching ngx_http_geoip2_module"
-  git clone --depth 1 ${GEOIP2_MODULE_VER:+--branch "$GEOIP2_MODULE_VER"} https://github.com/leev/ngx_http_geoip2_module.git /ngx_http_geoip2_module
+  git init -q /ngx_http_geoip2_module
+  git -C /ngx_http_geoip2_module fetch -q --depth 1 https://github.com/leev/ngx_http_geoip2_module.git "${GEOIP2_MODULE_VER:-HEAD}"
+  git -C /ngx_http_geoip2_module checkout -q FETCH_HEAD
+  GEOIP2_MODULE_COMMIT=$(git -C /ngx_http_geoip2_module rev-parse HEAD)
+}
+
+
+# SBOM scanners cannot detect the modules in the image. Declare them in a
+# CycloneDX file, which the scanner reads and merges into the image SBOM.
+write_module_sbom()
+{
+  GEOIP2_COMPONENT=
+
+  if [ "$GEOIP_INSTALL" != "no" ]; then
+    GEOIP2_COMPONENT=",
+    {
+      \"type\": \"library\",
+      \"name\": \"ngx_http_geoip2_module\",
+      \"version\": \"$GEOIP2_MODULE_COMMIT\",
+      \"purl\": \"pkg:github/leev/ngx_http_geoip2_module@$GEOIP2_MODULE_COMMIT\",
+      \"licenses\": [ { \"license\": { \"id\": \"BSD-2-Clause\" } } ]
+    }"
+  fi
+
+  cat > /sbom/domino-nrpc-proxy.cdx.json <<EOF
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "type": "library",
+      "name": "ngx_stream_nrpc_preread_module",
+      "version": "$NRPC_PROXY_VER",
+      "purl": "pkg:github/nashcom/domino-nrpc-proxy@$NRPC_PROXY_VER",
+      "licenses": [ { "license": { "id": "Apache-2.0" } } ]
+    }$GEOIP2_COMPONENT
+  ]
+}
+EOF
 }
 
 
@@ -313,4 +355,5 @@ case "$TARGET" in
     ;;
 esac
 
+write_module_sbom
 clean_linux_repo_cache

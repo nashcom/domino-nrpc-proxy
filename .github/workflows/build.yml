@@ -78,6 +78,7 @@ jobs:
             type=raw,value=dev,enable=${{ github.ref != 'refs/heads/main' }}
 
       - name: Build and push Docker image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -98,4 +99,18 @@ jobs:
             BUILDTIME=${{ env.BUILDTIME }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Fails the run if a component which is compiled from source is missing
+      - name: Check SBOM contents
+        env:
+          IMAGE: ghcr.io/nashcom/domino-nrpc-proxy@${{ steps.build.outputs.digest }}
+        run: |
+          for arch in amd64 arm64; do
+            docker buildx imagetools inspect "$IMAGE" \
+              --format "{{ json (index .SBOM \"linux/$arch\").SPDX }}" > sbom.json
+            for name in nginx ngx_stream_nrpc_preread_module ngx_http_geoip2_module; do
+              jq -e --arg name "$name" 'any(.packages[]; .name == $name)' sbom.json >/dev/null ||
+                { echo "::error::$name missing in the $arch SBOM"; exit 1; }
+            done
+          done
 

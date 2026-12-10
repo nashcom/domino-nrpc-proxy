@@ -43,6 +43,8 @@ COPY --from=build /$TARGET /entrypoint.sh /lego_deploy_hook.sh /
 COPY --from=build /ngx_*_module.so /
 COPY --from=build /cfg /cfg
 COPY --from=build /mime.types /etc/nginx/mime.types
+# Declares the compiled modules to SBOM scanners
+COPY --from=build /sbom /usr/share/sbom
 
 # Install + permissions
 COPY install.sh /

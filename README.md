@@ -110,6 +110,17 @@ The project provides a container base image built on:
 NGINX or Angie and the NRPC module are compiled together.
 The main reason is that NGINX modules must always match the exact NGINX version they are built with.
 
+### SBOM
+
+Images published to GHCR carry an SPDX SBOM and build provenance per platform:
+
+```bash
+docker buildx imagetools inspect ghcr.io/nashcom/domino-nrpc-proxy:latest --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
+```
+
+Scanners cannot detect the compiled modules, so the build declares the NRPC and GeoIP2 modules in
+`/usr/share/sbom/domino-nrpc-proxy.cdx.json`. The GeoIP2 module commit is set in `current_version.txt`.
+
 
 ## Build the Image
 
