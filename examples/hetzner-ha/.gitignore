@@ -1,0 +1,4 @@
+# Created by setup.sh. tls/ and ca/ contain private keys
+tls/
+ca/
+logs/

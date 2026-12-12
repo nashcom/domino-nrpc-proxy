@@ -1,0 +1,135 @@
+# The whole Hetzner setup on one machine, see README.md
+
+name: nginx-lb
+
+services:
+
+  # --- Hetzner load balancer ------------------------------------------------
+
+  loadbalancer:
+
+    image: ghcr.io/nashcom/domino-nrpc-proxy:latest
+    stop_grace_period: 1s
+    hostname: loadbalancer
+    volumes:
+      - ./loadbalancer.conf:/run/config/nginx/nginx.conf:ro
+      - ./logs/loadbalancer:/logs
+    ports:
+      - "${LB_HTTP_PORT:-8080}:80"
+      - "${LB_HTTPS_PORT:-8443}:443"
+      - "${LB_NRPC_PORT:-11352}:1352"
+    networks:
+      sim:
+        ipv4_address: 10.0.0.5
+
+  # --- Reverse proxy 1 ------------------------------------------------------
+  # The two whoami services share the network of the proxy and are reached
+  # on 127.0.0.1, like the local services on the real server.
+
+  nginx1:
+
+    image: ghcr.io/nashcom/domino-nrpc-proxy:latest
+    stop_grace_period: 1s
+    hostname: nginx1
+    volumes:
+      - ./nginx.conf:/run/config/nginx/nginx.conf:ro
+      - ./tls:/tls:ro
+      - ./logs/nginx1:/logs
+    networks:
+      sim:
+        ipv4_address: 10.0.0.11
+
+  nginx1-whoami:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:nginx1"
+    command: ["--port=8087", "--name=nginx1"]
+
+  nginx1-nrpc:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:nginx1"
+    command: ["--port=1352", "--name=nrpc-nginx1"]
+
+  # --- Reverse proxy 2 ------------------------------------------------------
+
+  nginx2:
+
+    image: ghcr.io/nashcom/domino-nrpc-proxy:latest
+    stop_grace_period: 1s
+    hostname: nginx2
+    volumes:
+      - ./nginx.conf:/run/config/nginx/nginx.conf:ro
+      - ./tls:/tls:ro
+      - ./logs/nginx2:/logs
+    networks:
+      sim:
+        ipv4_address: 10.0.0.12
+
+  nginx2-whoami:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:nginx2"
+    command: ["--port=8087", "--name=nginx2"]
+
+  nginx2-nrpc:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:nginx2"
+    command: ["--port=1352", "--name=nrpc-nginx2"]
+
+  # --- Domino server 1 ------------------------------------------------------
+  # whoami listens on one port only, so HTTP is a second service
+
+  backend1:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    hostname: domino1
+    command: ["--port=443", "--cert=/tls/tls.crt", "--key=/tls/tls.key", "--name=domino1"]
+    volumes:
+      - ./tls:/tls:ro
+    networks:
+      sim:
+        ipv4_address: 10.0.0.2
+
+  backend1-http:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:backend1"
+    command: ["--port=80", "--name=domino1"]
+
+  # --- Domino server 2 ------------------------------------------------------
+
+  backend2:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    hostname: domino2
+    command: ["--port=443", "--cert=/tls/tls.crt", "--key=/tls/tls.key", "--name=domino2"]
+    volumes:
+      - ./tls:/tls:ro
+    networks:
+      sim:
+        ipv4_address: 10.0.0.3
+
+  backend2-http:
+
+    image: traefik/whoami:latest
+    stop_grace_period: 1s
+    network_mode: "service:backend2"
+    command: ["--port=80", "--name=domino2"]
+
+networks:
+
+  sim:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+          gateway: 10.0.0.1

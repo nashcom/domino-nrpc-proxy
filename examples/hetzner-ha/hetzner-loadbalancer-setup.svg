@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="940" viewBox="0 0 1400 940" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Domino high availability with Hetzner Load Balancer and NGINX</title>
+
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d5fd1"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b8a3a"/>
+    </marker>
+    <marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c96a00"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1d3f72" flood-opacity="0.18"/>
+    </filter>
+    <symbol id="laptop" viewBox="0 0 32 32">
+      <rect x="6" y="7" width="20" height="14" rx="2" fill="none" stroke="#1d3f72" stroke-width="2"/>
+      <path d="M2,25 H30" stroke="#1d3f72" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="phone" viewBox="0 0 32 32">
+      <rect x="9" y="3" width="14" height="26" rx="3" fill="none" stroke="#1d3f72" stroke-width="2"/>
+      <path d="M14,25 H18" stroke="#1d3f72" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="desktop" viewBox="0 0 32 32">
+      <rect x="3" y="5" width="26" height="17" rx="2" fill="none" stroke="#1d3f72" stroke-width="2"/>
+      <path d="M16,22 V27 M10,28 H22" stroke="#1d3f72" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="server" viewBox="0 0 32 32">
+      <g fill="#ffffff" stroke="#1d3f72" stroke-width="2">
+        <rect x="3" y="4" width="26" height="11" rx="2"/>
+        <rect x="3" y="18" width="26" height="11" rx="2"/>
+      </g>
+      <path d="M8,9.5 H9 M8,23.5 H9 M17,9.5 H24 M17,23.5 H24" stroke="#1d3f72" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="certificate" viewBox="0 0 32 32">
+      <rect x="4" y="3" width="20" height="24" rx="2" fill="#ffffff" stroke="#1d3f72" stroke-width="2"/>
+      <path d="M8,9 H20 M8,14 H20 M8,19 H14" stroke="#1d3f72" stroke-width="2" stroke-linecap="round"/>
+      <path d="M20,25 L19,31 L23,28.5 L27,31 L26,25 Z" fill="#c96a00"/>
+      <circle cx="23" cy="22" r="6" fill="#f5b301" stroke="#c96a00" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="pin" viewBox="0 0 32 32">
+      <path d="M16,2 C9.5,2 5,7 5,13 C5,21 16,30 16,30 C16,30 27,21 27,13 C27,7 22.5,2 16,2 Z"/>
+      <circle cx="16" cy="13" r="4.5" fill="#ffffff"/>
+    </symbol>
+    <symbol id="balancer" viewBox="0 0 32 32">
+      <path d="M16,7 L7,24 M16,7 L25,24" stroke="#1d3f72" stroke-width="2.5"/>
+      <g fill="#ffffff" stroke="#1d3f72" stroke-width="2.5">
+        <circle cx="16" cy="7" r="5"/>
+        <circle cx="7" cy="24" r="5"/>
+        <circle cx="25" cy="24" r="5"/>
+      </g>
+    </symbol>
+    <style>
+      text      { fill: #101828; font-size: 15px; }
+      .title    { font-size: 26px; font-weight: 700; }
+      .head     { font-size: 19px; font-weight: 700; }
+      .bold     { font-weight: 700; }
+      .small    { font-size: 13px; }
+      .mid      { text-anchor: middle; }
+      .box      { fill: #eef4fd; stroke: #1d5fd1; stroke-width: 2; filter: url(#shadow); }
+      .inner    { fill: #ffffff; stroke: #9bb8ea; stroke-width: 1.5; filter: url(#shadow); }
+      .nginx    { fill: #e7f4e4; stroke: #5a9e4b; stroke-width: 2; }
+      .domino   { fill: #fff1c2; stroke: #d9a300; stroke-width: 2; }
+      .client   { fill: none; stroke: #1d5fd1; stroke-width: 3; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="940" fill="#ffffff"/>
+
+  <!-- Clients -->
+  <rect class="box" x="20" y="40" width="200" height="56" rx="10"/>
+  <use href="#laptop" x="30" y="52" width="32" height="32"/>
+  <text class="bold mid" x="136" y="64">Browser</text>
+  <text class="small mid" x="136" y="84">Verse, web applications</text>
+
+  <rect class="box" x="20" y="112" width="200" height="56" rx="10"/>
+  <use href="#phone" x="30" y="124" width="32" height="32"/>
+  <text class="bold mid" x="136" y="136">Mobile devices</text>
+  <text class="small mid" x="136" y="156">Traveler, ActiveSync</text>
+
+  <rect class="box" x="20" y="184" width="200" height="56" rx="10"/>
+  <use href="#desktop" x="30" y="196" width="32" height="32"/>
+  <text class="bold mid" x="136" y="208">Notes client</text>
+  <text class="small mid" x="136" y="228">NRPC</text>
+
+  <path class="client" d="M220,68 H250 V212 H220 M220,140 H250"/>
+  <path class="client" d="M250,140 H287" marker-end="url(#blue)"/>
+
+  <path class="box" d="M320,176 C294,178 282,146 308,136 C300,110 334,92 352,110 C362,86 404,90 404,120 C430,114 446,150 420,162 C428,180 398,188 386,174 C374,190 344,190 336,174 C332,178 326,178 320,176 Z"/>
+  <text class="head mid" x="362" y="146">Internet</text>
+  <path class="client" d="M431,140 H476" marker-end="url(#blue)"/>
+
+  <!-- Load balancer -->
+  <rect class="box" x="480" y="60" width="440" height="160" rx="14"/>
+  <use href="#balancer" x="508" y="78" width="34" height="34"/>
+  <text class="title mid" x="712" y="104">Hetzner Load Balancer</text>
+  <rect x="575" y="120" width="250" height="36" rx="8" fill="#cfe0fb"/>
+  <text class="head mid" x="700" y="144">Layer 4: TCP stream</text>
+  <text class="mid" x="700" y="183">Public IP (IPv4 / IPv6)</text>
+  <text class="mid" x="700" y="205">Ports 80 / 443 / 1352</text>
+
+  <!-- Notes on connections -->
+  <rect class="box" x="990" y="40" width="390" height="200" rx="14"/>
+  <text class="head" x="1012" y="72">Connections</text>
+  <text x="1012" y="104">• A TCP connection stays on the same NGINX</text>
+  <text x="1012" y="132">• NGINX selects the preferred Domino server</text>
+  <text x="1012" y="160">• Notes / Verse: 10.0.0.2</text>
+  <text x="1012" y="188">• Traveler: 10.0.0.3</text>
+  <text x="1012" y="216">• If a server fails, the other one is used</text>
+
+  <!-- Private network -->
+  <rect x="20" y="330" width="1360" height="592" rx="18" fill="none" stroke="#1d5fd1" stroke-width="2" stroke-dasharray="9 6"/>
+  <text class="bold" x="40" y="362" style="fill:#1d5fd1">Private network (Hetzner Cloud)</text>
+  <text class="small" x="40" y="383">10.0.0.0/24</text>
+
+  <!-- Data center parks -->
+  <rect x="360" y="338" width="340" height="564" rx="14" fill="#eef4fd" fill-opacity="0.45" stroke="#1d5fd1" stroke-width="1.5"/>
+  <rect x="740" y="338" width="340" height="564" rx="14" fill="#f3eafb" fill-opacity="0.6" stroke="#7a3fa8" stroke-width="1.5"/>
+  <use href="#pin" x="378" y="355" width="30" height="34" fill="#1d5fd1"/>
+  <text class="head mid" x="440" y="370">FSN1</text>
+  <text class="small mid" x="440" y="392">Falkenstein</text>
+  <use href="#pin" x="1032" y="355" width="30" height="34" fill="#7a3fa8"/>
+  <text class="head mid" x="1000" y="370">NBG1</text>
+  <text class="small mid" x="1000" y="392">Nuremberg</text>
+
+  <!-- PROXY protocol -->
+  <path class="client" d="M700,220 V252"/>
+  <path class="client" d="M560,276 H530 V418" marker-end="url(#blue)" stroke-dasharray="10 6"/>
+  <path class="client" d="M840,276 H910 V418" marker-end="url(#blue)" stroke-dasharray="10 6"/>
+  <rect class="box" x="560" y="252" width="280" height="48" rx="24"/>
+  <text class="head mid" x="700" y="283">PROXY protocol</text>
+
+  <!-- NGINX servers -->
+  <rect class="inner" x="380" y="420" width="300" height="124" rx="10"/>
+  <use href="#server" x="394" y="434" width="34" height="34"/>
+  <text class="head mid" x="530" y="447">Server A (ARM)</text>
+  <text class="mid" x="530" y="468">10.0.0.10</text>
+  <rect class="nginx" x="400" y="478" width="260" height="54" rx="8"/>
+  <use href="#certificate" x="408" y="489" width="34" height="34"/>
+  <text class="bold mid" x="546" y="501">NGINX reverse proxy (L7)</text>
+  <text class="small mid" x="546" y="521">TLS, routing, logging</text>
+
+  <rect class="inner" x="760" y="420" width="300" height="124" rx="10"/>
+  <use href="#server" x="774" y="434" width="34" height="34"/>
+  <text class="head mid" x="910" y="447">Server B (ARM)</text>
+  <text class="mid" x="910" y="468">10.0.0.11</text>
+  <rect class="nginx" x="780" y="478" width="260" height="54" rx="8"/>
+  <use href="#certificate" x="788" y="489" width="34" height="34"/>
+  <text class="bold mid" x="926" y="501">NGINX reverse proxy (L7)</text>
+  <text class="small mid" x="926" y="521">TLS, routing, logging</text>
+
+  <!-- Routing: both NGINX servers use the same preferred Domino server per application -->
+  <g fill="none" stroke-width="3.5">
+    <path d="M490,544 V746" stroke="#1b8a3a" marker-end="url(#green)"/>
+    <path d="M850,544 L570,746" stroke="#1b8a3a" marker-end="url(#green)"/>
+    <path d="M950,544 V746" stroke="#c96a00" marker-end="url(#orange)"/>
+    <path d="M590,544 L870,746" stroke="#c96a00" marker-end="url(#orange)"/>
+  </g>
+  <text class="bold" x="478" y="650" text-anchor="end" style="fill:#1b8a3a">Notes / Verse</text>
+  <text class="bold" x="964" y="650" style="fill:#c96a00">Traveler</text>
+
+  <!-- Domino servers -->
+  <rect class="inner" x="380" y="750" width="300" height="134" rx="10"/>
+  <use href="#server" x="394" y="764" width="34" height="34"/>
+  <text class="head mid" x="530" y="777">Server C (Intel)</text>
+  <text class="mid" x="530" y="798">10.0.0.2</text>
+  <rect class="domino" x="400" y="810" width="260" height="60" rx="8"/>
+  <text class="head mid" x="530" y="836">Domino</text>
+  <text class="small mid" x="530" y="858">preferred for Notes / Verse</text>
+
+  <rect class="inner" x="760" y="750" width="300" height="134" rx="10"/>
+  <use href="#server" x="774" y="764" width="34" height="34"/>
+  <text class="head mid" x="910" y="777">Server D (Intel)</text>
+  <text class="mid" x="910" y="798">10.0.0.3</text>
+  <rect class="domino" x="780" y="810" width="260" height="60" rx="8"/>
+  <text class="head mid" x="910" y="836">Domino</text>
+  <text class="small mid" x="910" y="858">preferred for Traveler</text>
+
+  <!-- Layer 4 and Layer 7 -->
+  <rect class="box" x="40" y="420" width="290" height="300" rx="12"/>
+  <text class="head" x="58" y="452">Layer 4 and Layer 7</text>
+  <text class="bold" x="58" y="490">L4: transport layer</text>
+  <text class="small" x="58" y="512">Forwards TCP connections by IP address</text>
+  <text class="small" x="58" y="531">and port. Does not look at the content,</text>
+  <text class="small" x="58" y="550">TLS passes through.</text>
+  <text class="bold" x="58" y="592">L7: application layer</text>
+  <text class="small" x="58" y="614">Understands HTTP: host names, URLs</text>
+  <text class="small" x="58" y="633">and headers. Selects the server for</text>
+  <text class="small" x="58" y="652">each request.</text>
+
+  <!-- Legend -->
+  <rect class="box" x="1110" y="420" width="250" height="300" rx="12"/>
+  <text class="head" x="1128" y="452">Legend</text>
+  <path d="M1128,486 H1180" class="client" marker-end="url(#blue)"/>
+  <text class="small" x="1196" y="491">Client traffic</text>
+  <path d="M1128,526 H1180" class="client" marker-end="url(#blue)" stroke-dasharray="10 6"/>
+  <text class="small" x="1196" y="531">PROXY protocol</text>
+  <path d="M1128,566 H1180" fill="none" stroke="#1b8a3a" stroke-width="3.5" marker-end="url(#green)"/>
+  <text class="small" x="1196" y="571">Notes / Verse</text>
+  <path d="M1128,606 H1180" fill="none" stroke="#c96a00" stroke-width="3.5" marker-end="url(#orange)"/>
+  <text class="small" x="1196" y="611">Traveler</text>
+  <rect class="nginx" x="1128" y="634" width="52" height="22" rx="5"/>
+  <text class="small" x="1196" y="650">NGINX (ARM)</text>
+  <rect class="domino" x="1128" y="674" width="52" height="22" rx="5"/>
+  <text class="small" x="1196" y="690">Domino (Intel)</text>
+</svg>

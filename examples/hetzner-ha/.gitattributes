@@ -1,0 +1,4 @@
+# Scripts and configuration are used on Linux
+*.sh   text eol=lf
+*.conf text eol=lf
+*.yml  text eol=lf
