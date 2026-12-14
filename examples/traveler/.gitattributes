@@ -1,0 +1,2 @@
+# The configuration is used on Linux
+*.conf text eol=lf
