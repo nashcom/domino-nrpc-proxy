@@ -965,14 +965,10 @@ lego_configure()
   NGINX_UID=${NGINX_UID:-1000}
   NGINX_GID=${NGINX_GID:-1000}
 
-  LEGO_BIN="${LEGO_BIN:-/lego}"
-  LEGO_CERT_CHECK_INTERVAL="${LEGO_CERT_CHECK_INTERVAL:-86400}"
+  export LEGO_BIN="${LEGO_BIN:-/lego}"
+  export LEGO_CERT_CHECK_INTERVAL="${LEGO_CERT_CHECK_INTERVAL:-86400}"
 
-  if [ -z "$LEGO_DOMAINS" ]; then
-    LEGO_DOMAINS="${HOSTNAME:-$(hostname -f)}"
-  fi
-
-  export LEGO_DOMAINS
+  export LEGO_DOMAINS="${LEGO_DOMAINS:-${HOSTNAME:-$(hostname -f)}}"
   export LEGO_SERVER="${LEGO_SERVER:-letsencrypt}"
   export LEGO_HTTP="${LEGO_HTTP:-true}"
   export LEGO_KEY_TYPE="${LEGO_KEY_TYPE:-EC256}"
@@ -980,7 +976,7 @@ lego_configure()
   export LEGO_REUSE_KEY="${LEGO_REUSE_KEY:-false}"
   export LEGO_CERT_NAME="${LEGO_CERT_NAME:-nginx}"
   export LEGO_PEM="${LEGO_PEM:-true}"
-  export LEGO_PATH="${LEGO_PATH:-/tmp/lego}"
+  export LEGO_PATH="${LEGO_PATH:-/var/lib/lego}"
   export LEGO_LOG_LEVEL="${LEGO_LOG_LEVEL:-info}"
 
   if [ -n "$LEGO_EMAIL" ]; then
@@ -995,6 +991,14 @@ lego_configure()
   fi
 
   export LEGO_DEPLOY_HOOK="/lego_deploy_hook.sh"
+}
+
+
+lego_register_account()
+{
+  NGINX_LEGO_ACCOUNT_KEY_TYPE="${NGINX_LEGO_ACCOUNT_KEY_TYPE:-EC384}"
+
+  LEGO_KEY_TYPE="$NGINX_LEGO_ACCOUNT_KEY_TYPE" "$LEGO_BIN" accounts register
 }
 
 
@@ -1049,7 +1053,7 @@ lego_request()
 
   mkdir -p "$LEGO_PATH"
 
-  if [ -n "$LEGO_HTTP_WEBROOT" ]; then
+  if [ "$NGINX_LEGO_STANDALONE" = "true" ]; then
     header "Running LEGO $ACTION (webroot: $LEGO_HTTP_WEBROOT)"
   else
     header "Running LEGO $ACTION (standalone)"
@@ -1143,6 +1147,7 @@ sleep "${STARTUP_DELAY:-0}"
 
 if [ "$LEGO_ACCEPT_TOS" = "true" ]; then
   lego_configure
+  lego_register_account
 fi
 
 # Copy TLS certs and keys first

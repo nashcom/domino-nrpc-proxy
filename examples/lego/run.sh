@@ -2,7 +2,7 @@
 
 echo
 
-mkdir -p lego 
+mkdir -p lego-data
 mkdir -p tls
 
 chown -R 1000:1000 lego-data
@@ -43,8 +43,8 @@ for ARG in "$@"; do
       echo "  -standalone   Use LEGO standalone mode"
       echo "  -production   Use Let's Encrypt production"
       echo "  -staging      Use Let's Encrypt staging (default)"
-      echo "  -ec256        ECDSA NIST P-256 (default)"
-      echo "  -ec384        ECDSA NIST P-384"
+      echo "  -ec256        ECDSA NIST P-256"
+      echo "  -ec384        ECDSA NIST P-384 (default)"
       echo "  -rsa2048      RSA 2048 bit"
       echo "  -rsa4096      RSA 4096 bit"
       echo "  -h, -help     Show this help"
