@@ -966,18 +966,17 @@ lego_configure()
   NGINX_GID=${NGINX_GID:-1000}
 
   LEGO_BIN="${LEGO_BIN:-/lego}"
-  LEGO_CERT_CHECK_INTERVAL="${LEGO_CERT_CHECK_INTERVAL:-86400}" # Default is 24 hours
+  LEGO_CERT_CHECK_INTERVAL="${LEGO_CERT_CHECK_INTERVAL:-86400}"
 
-  if [ -n "$HOSTNAME" ]; then
-    export LEGO_DOMAINS="$HOSTNAME"
-  else
-    export LEGO_DOMAINS="${LEGO_DOMAINS:-$(hostname -f)}"
+  if [ -z "$LEGO_DOMAINS" ]; then
+    LEGO_DOMAINS="${HOSTNAME:-$(hostname -f)}"
   fi
 
+  export LEGO_DOMAINS
   export LEGO_SERVER="${LEGO_SERVER:-letsencrypt}"
   export LEGO_HTTP="${LEGO_HTTP:-true}"
   export LEGO_KEY_TYPE="${LEGO_KEY_TYPE:-EC256}"
-  export LEGO_ACCEPT_TOS="${LEGO_ACCEPT_TOS:-true}"
+  export LEGO_ACCEPT_TOS="${LEGO_ACCEPT_TOS:-false}"
   export LEGO_REUSE_KEY="${LEGO_REUSE_KEY:-false}"
   export LEGO_CERT_NAME="${LEGO_CERT_NAME:-nginx}"
   export LEGO_PEM="${LEGO_PEM:-true}"
@@ -988,12 +987,12 @@ lego_configure()
     export LEGO_EMAIL
   fi
 
-  if [ -z "$LEGO_HTTP_WEBROOT" ]; then
-    LEGO_HTTP_WEBROOT=/tmp/lego_web_root
-    export LEGO_HTTP_WEBROOT
+  if [ "$LEGO_STANDALONE" = "true" ]; then
+    unset LEGO_HTTP_WEBROOT
+  else
+    export LEGO_HTTP_WEBROOT="${LEGO_HTTP_WEBROOT:-/tmp/lego_web_root}"
+    mkdir -p "$LEGO_HTTP_WEBROOT/.well-known/acme-challenge"
   fi
-
-  mkdir -p "$LEGO_HTTP_WEBROOT/.well-known/acme-challenge"
 
   export LEGO_DEPLOY_HOOK="/lego_deploy_hook.sh"
 }
@@ -1046,27 +1045,17 @@ generate_self_signed()
 
 lego_request()
 {
-  local ACTION=run
-
-  if [ -n "$1" ]; then
-    ACTION="$1"
-  fi
+  local ACTION="${1:-run}"
 
   mkdir -p "$LEGO_PATH"
 
-  if curl -fsS http://127.0.0.1:80/ >/dev/null 2>&1; then
-    header "Running ACME request with NGINX web root"
-    "$LEGO_BIN" "$ACTION"
-
+  if [ -n "$LEGO_HTTP_WEBROOT" ]; then
+    header "Running LEGO $ACTION (webroot: $LEGO_HTTP_WEBROOT)"
   else
-    header "Running ACME request with LEGO web root"
-
-    (
-      unset LEGO_HTTP_WEBROOT
-      "$LEGO_BIN" run
-    )
+    header "Running LEGO $ACTION (standalone)"
   fi
 
+  "$LEGO_BIN" "$ACTION"
   LAST_RENEW_CHECK=$(date +%s)
 }
 
@@ -1081,6 +1070,7 @@ cert_renew_check()
   LAST_RENEW_CHECK=$NOW
   lego_request run
 }
+
 
 config_check()
 {
@@ -1162,23 +1152,29 @@ if [ -n "$CERTMGR_HOST" ]; then
   wait_for_tls_config
 fi
 
-# LEGO ACME is tiggered by accepting terms of services
+# First run before NGINX is started, if LEGO is configured in stand-alone mode
 
-if [ "$LEGO_ACCEPT_TOS" = "true" ]; then
+if [ -x /lego ]; then
 
-  if [ -x /lego ]; then
-    lego_request run
+  if [ "$LEGO_ACCEPT_TOS" = "true" ]; then
+
+    if [ -z "$LEGO_HTTP_WEBROOT" ]; then
+      lego_request run
+    else
+      echo "Info: LEGO webroot mode - deferring request until NGINX is running"
+    fi
+
   else
-    echo "LEGO not installed"
-    export LEGO_ACCEPT_TOS=
+    echo "Info: LEGO ACME is disabled"
   fi
 
-  # Make sure we always have a cert and key
-  generate_self_signed
-
 else
-  echo "Info: LEGO ACME is disabled"
+  echo "Info: LEGO not installed"
+  export LEGO_ACCEPT_TOS=
 fi
+
+# Make sure we always have a cert and key
+generate_self_signed
 
 # Set first cert deployment time after getting certs and before starting NGINX
 set_cert_updated
@@ -1189,6 +1185,12 @@ set_geoip_checked
 EPOCH=$(date +%s)
 
 nginx_start || true
+
+# Initial LEGO request in webroot mode
+if [ -x /lego ] && [ "$LEGO_ACCEPT_TOS" = "true" ] && [ -n "$LEGO_HTTP_WEBROOT" ]; then
+  lego_request run
+fi
+
 process_loop || true
 
 echo

@@ -271,6 +271,12 @@ InstallLego()
 
   echo "Installed lego $("$LEGO_INSTALL_PATH" --version 2>/dev/null | head -1) at $LEGO_INSTALL_PATH"
   echo "Archive SHA256: $LEGO_HASH"
+
+  # Ensure lego can bind to restricted ports
+  setcap cap_net_bind_service=+ep "$LEGO_INSTALL_PATH"
+  getcap "$LEGO_INSTALL_PATH"
+  echo
+
 }
 
 

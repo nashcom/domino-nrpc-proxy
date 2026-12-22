@@ -1,4 +1,4 @@
-NGINX_VER="1.31.10"
+NGINX_VER="1.31.11"
 ANGIE_VER="1.12.6"
 NRPC_PROXY_VER="0.9.2"
 # ngx_http_geoip2_module commit (3.4 plus a segfault fix)
