@@ -124,6 +124,7 @@ check_linux_update()
 
     header "Updating Linux via apk"
     /sbin/apk update
+    /sbin/apk upgrade
 
   elif [ -x /usr/bin/apt-get ]; then
 

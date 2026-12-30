@@ -109,6 +109,7 @@ check_linux_update()
   elif [ -x /sbin/apk ]; then
     header "Updating Linux via apk"
     /sbin/apk update
+    /sbin/apk upgrade
 
   elif [ -x /usr/bin/apt-get ]; then
     header "Updating Linux via apt"
@@ -266,6 +267,8 @@ build_nginx()
     --with-http_slice_module \
     --with-http_secure_link_module \
     --with-threads \
+    --with-mail \
+    --with-mail_ssl_module \
  \
     --prefix=/var/$TARGET \
     --sbin-path=/$TARGET \
